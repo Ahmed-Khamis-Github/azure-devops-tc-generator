@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TC Generator — Azure DevOps Test Case Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     STYLES
+     Design tokens → Layout → Components → Animations
+═══════════════════════════════════════════════════════════════ -->
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --primary:    #6c63ff;
+  --primary-dk: #4f48c4;
+  --primary-lt: #8b84ff;
+  --bg:         #0c0e14;
+  --surf-1:     #13151f;
+  --surf-2:     #181b28;
+  --surf-3:     #1e2235;
+  --border:     rgba(108,99,255,0.10);
+  --border-md:  rgba(108,99,255,0.20);
+  --text:       #e2e4f0;
+  --text-2:     #9095b0;
+  --text-3:     #565c7a;
+  --success:    #34d399;
+  --warn:       #fbbf24;
+  --danger:     #f87171;
+  --sans:       'Inter', sans-serif;
+  --mono:       'JetBrains Mono', monospace;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px;
+}
+
+body { background:var(--bg); color:var(--text); font-family:var(--sans); font-size:13px; min-height:100vh; display:flex; flex-direction:column; }
+
+/* TOPBAR */
+.topbar { background:var(--surf-1); border-bottom:1px solid var(--border); padding:0 48px; height:58px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+.brand { display:flex; align-items:center; gap:12px; }
+.brand-icon { width:34px; height:34px; background:linear-gradient(135deg,var(--primary),var(--primary-dk)); border-radius:9px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.brand-name { font-size:15px; font-weight:700; color:var(--text); letter-spacing:-0.3px; }
+.brand-sub  { font-size:11px; color:var(--text-3); margin-top:1px; }
+.topbar-right { display:flex; align-items:center; gap:10px; }
+.status-dot { width:7px; height:7px; border-radius:50%; background:var(--success); box-shadow:0 0 6px rgba(52,211,153,0.6); }
+.badge-pill { font-size:10px; font-weight:600; letter-spacing:0.8px; text-transform:uppercase; padding:4px 12px; border-radius:20px; border:1px solid var(--border-md); color:var(--text-3); }
+.topbar-divider { width:1px; height:22px; background:var(--border-md); }
+.creator-link { display:flex; align-items:center; gap:9px; padding:5px 12px 5px 8px; border-radius:10px; border:1px solid var(--border-md); text-decoration:none; transition:border-color .15s, background .15s; cursor:pointer; }
+.creator-link:hover { border-color:var(--primary); background:rgba(108,99,255,0.06); }
+.creator-avatar { width:28px; height:28px; border-radius:8px; background:linear-gradient(135deg,var(--primary),var(--primary-dk)); display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; color:#fff; flex-shrink:0; letter-spacing:.5px; }
+.creator-name { font-size:12px; font-weight:600; color:var(--text); line-height:1.2; }
+.creator-role { font-size:10px; color:var(--text-3); line-height:1.2; }
+
+/* TABS */
+.tabs { display:flex; align-items:center; gap:2px; padding:0 48px; background:var(--surf-1); border-bottom:1px solid var(--border); }
+.tab-btn { padding:12px 18px; font-size:12px; font-weight:500; color:var(--text-3); background:none; border:none; border-bottom:2px solid transparent; cursor:pointer; transition:color .15s, border-color .15s; display:flex; align-items:center; gap:6px; }
+.tab-btn:hover { color:var(--text-2); }
+.tab-btn.active { color:var(--primary-lt); border-bottom-color:var(--primary); }
+.tab-dot { width:5px; height:5px; border-radius:50%; background:var(--warn); display:none; }
+.tab-dot.show { display:inline-block; }
+
+/* PAGE */
+.page { flex:1; overflow-y:auto; padding:32px 48px 72px; display:flex; flex-direction:column; gap:24px; max-width:1080px; width:100%; margin:0 auto; }
+.tab-panel { display:none; flex-direction:column; gap:24px; }
+.tab-panel.active { display:flex; }
+
+/* SECTION HEAD */
+.section-head { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+.section-accent { width:3px; height:16px; background:linear-gradient(180deg,var(--primary-lt),var(--primary)); border-radius:2px; flex-shrink:0; }
+.section-title { font-size:11px; font-weight:600; letter-spacing:1.2px; text-transform:uppercase; color:var(--primary-lt); }
+
+/* PROMPT PANEL */
+.prompt-panel { background:var(--surf-1); border:1px solid var(--border-md); border-radius:var(--r-lg); overflow:hidden; }
+.prompt-header { background:var(--surf-2); border-bottom:1px solid var(--border); padding:13px 22px; display:flex; align-items:center; justify-content:space-between; }
+.prompt-header-left { display:flex; align-items:center; gap:9px; }
+.prompt-header-left span { font-size:13px; font-weight:600; color:var(--text); }
+.prompt-header p { font-size:11px; color:var(--text-3); font-style:italic; }
+#promptBox { width:100%; min-height:220px; background:transparent; border:none; color:var(--text); font-family:var(--sans); font-size:13px; line-height:1.75; padding:20px 22px; resize:vertical; outline:none; caret-color:var(--primary-lt); }
+.prompt-footer { background:var(--surf-2); border-top:1px solid var(--border); padding:9px 22px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.char-count { font-size:11px; color:var(--text-3); font-family:var(--mono); flex-shrink:0; }
+.prompt-tip { font-size:11px; color:var(--text-3); display:flex; align-items:center; gap:6px; }
+.prompt-tip::before { content:''; width:5px; height:5px; border-radius:50%; background:var(--primary); display:inline-block; flex-shrink:0; }
+
+/* TEMPLATES BAR */
+.templates-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.tpl-label { font-size:11px; color:var(--text-3); flex-shrink:0; }
+.tpl-chip { font-size:11px; font-weight:500; padding:4px 12px; border-radius:20px; border:1px solid var(--border-md); background:var(--surf-3); color:var(--text-2); cursor:pointer; transition:all .15s; display:flex; align-items:center; gap:5px; }
+.tpl-chip:hover { border-color:var(--primary); color:var(--primary-lt); }
+.tpl-chip .tpl-del { color:var(--danger); font-size:10px; margin-left:2px; }
+.tpl-chip .tpl-del:hover { opacity:0.7; }
+.save-tpl-btn { font-size:11px; font-weight:500; padding:4px 12px; border-radius:20px; border:1px solid var(--border-md); background:transparent; color:var(--text-3); cursor:pointer; transition:all .15s; }
+.save-tpl-btn:hover { border-color:var(--primary); color:var(--primary-lt); }
+
+/* CONFIG GRID */
+.config-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+.config-panel { background:var(--surf-1); border:1px solid var(--border); border-radius:var(--r-md); overflow:hidden; transition:border-color .2s; }
+.config-panel:hover { border-color:var(--border-md); }
+.config-panel-head { background:var(--surf-2); border-bottom:1px solid var(--border); padding:9px 16px; font-size:10px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:var(--text-3); display:flex; align-items:center; gap:7px; }
+.config-panel-body { padding:14px 16px; display:flex; flex-direction:column; gap:11px; }
+
+/* INPUTS */
+.field { display:flex; flex-direction:column; gap:5px; }
+.field label { font-size:11px; font-weight:500; color:var(--text-2); }
+input[type="text"], input[type="number"], input[type="password"], select { background:var(--surf-3); border:1px solid var(--border-md); border-radius:var(--r-sm); color:var(--text); font-family:var(--sans); font-size:12px; padding:10px 14px; width:100%; outline:none; transition:border-color .15s, box-shadow .15s; -webkit-appearance:none; }
+input:focus, select:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(108,99,255,0.15); }
+input[type="password"] { letter-spacing:3px; font-family:var(--mono); }
+input[type="password"]::placeholder { letter-spacing:0; font-family:var(--sans); }
+input::placeholder { color:var(--text-3); }
+select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%23565c7a' d='M5 7L1 3h8z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; padding-right:30px; cursor:pointer; }
+select option { background:var(--surf-3); }
+.input-row { display:flex; gap:6px; }
+.input-row input { flex:1; }
+.reveal-btn { background:var(--surf-3); border:1px solid var(--border-md); border-radius:var(--r-sm); padding:0 11px; color:var(--text-3); cursor:pointer; font-size:14px; flex-shrink:0; transition:color .15s, border-color .15s; display:flex; align-items:center; }
+.reveal-btn:hover { color:var(--text); border-color:var(--primary); }
+.two-col { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+
+/* UPLOAD ZONE */
+.upload-zone { background:var(--surf-1); border:1.5px dashed var(--border-md); border-radius:var(--r-lg); padding:24px 22px; display:flex; flex-direction:column; align-items:center; gap:10px; cursor:pointer; transition:border-color .2s, background .2s; position:relative; }
+.upload-zone:hover, .upload-zone.drag-active { border-color:var(--primary); background:var(--surf-2); }
+.upload-zone input[type="file"] { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+.upload-icon { width:38px; height:38px; background:rgba(108,99,255,0.09); border:1px solid var(--border-md); border-radius:10px; display:flex; align-items:center; justify-content:center; }
+.upload-label { text-align:center; }
+.upload-label strong { display:block; font-size:13px; font-weight:600; color:var(--text); }
+.upload-label span { font-size:11px; color:var(--text-3); margin-top:3px; display:block; }
+.optional-badge { font-size:10px; font-weight:600; letter-spacing:0.7px; text-transform:uppercase; padding:3px 10px; border-radius:20px; background:rgba(108,99,255,0.08); border:1px solid var(--border-md); color:var(--text-3); }
+.preview-strip { display:flex; flex-wrap:wrap; gap:10px; margin-top:4px; }
+.preview-count { width:100%; font-size:11px; color:var(--primary-lt); font-family:var(--mono); display:flex; align-items:center; gap:6px; }
+.preview-count::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--primary-lt); display:inline-block; }
+.preview-thumb { position:relative; width:80px; height:60px; border-radius:var(--r-sm); overflow:hidden; border:1px solid var(--border-md); background:var(--surf-2); flex-shrink:0; }
+.preview-thumb img { width:100%; height:100%; object-fit:cover; }
+.preview-thumb .remove-btn { position:absolute; top:3px; right:3px; width:17px; height:17px; background:rgba(12,14,20,0.85); border:1px solid var(--border-md); border-radius:50%; color:var(--danger); font-size:10px; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.vision-notice { font-size:11px; color:var(--warn); display:flex; align-items:center; gap:6px; padding:7px 12px; background:rgba(251,191,36,0.06); border:1px solid rgba(251,191,36,0.15); border-radius:var(--r-sm); margin-top:6px; }
+
+/* GENERATE BUTTON */
+.generate-wrap { display:flex; justify-content:center; }
+.generate-btn { background:linear-gradient(135deg,var(--primary),var(--primary-dk)); border:1px solid var(--primary-lt); border-radius:var(--r-md); color:#fff; font-family:var(--sans); font-size:14px; font-weight:600; cursor:pointer; padding:14px 52px; display:flex; align-items:center; gap:10px; transition:all .2s; box-shadow:0 4px 24px rgba(108,99,255,0.35),inset 0 1px 0 rgba(255,255,255,0.08); position:relative; overflow:hidden; }
+.generate-btn::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(255,255,255,0.06),transparent); border-radius:inherit; }
+.generate-btn:hover { box-shadow:0 6px 32px rgba(108,99,255,0.5),inset 0 1px 0 rgba(255,255,255,0.1); transform:translateY(-1px); }
+.generate-btn:active { transform:translateY(0) scale(0.98); }
+.generate-btn:disabled { opacity:0.4; cursor:not-allowed; transform:none; box-shadow:none; }
+
+/* RESULTS / PROGRESS / LOG */
+.results { display:flex; flex-direction:column; gap:16px; }
+.progress-wrap { display:flex; flex-direction:column; gap:7px; }
+.progress-track { height:4px; background:var(--border); border-radius:4px; overflow:hidden; }
+.progress-bar { height:100%; background:linear-gradient(90deg,var(--primary-lt),var(--primary)); background-size:200% 100%; border-radius:4px; transition:width .4s ease; width:0%; animation:shimmer 2s linear infinite; }
+@keyframes shimmer { 0%{background-position:100% 0} 100%{background-position:-100% 0} }
+.progress-meta { display:flex; justify-content:space-between; font-size:11px; color:var(--text-3); }
+.log-panel { background:var(--surf-1); border:1px solid var(--border); border-radius:var(--r-md); padding:14px 18px; font-family:var(--mono); font-size:11.5px; line-height:1.9; min-height:80px; max-height:180px; overflow-y:auto; color:var(--text-3); }
+.log-panel .ok   { color:var(--success); }
+.log-panel .err  { color:var(--danger); }
+.log-panel .info { color:#6bc5ff; }
+.log-panel .warn { color:var(--warn); }
+.results-label { font-size:11px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:var(--primary-lt); display:flex; align-items:center; gap:8px; }
+.results-label::after { content:''; flex:1; height:1px; background:var(--border-md); }
+
+/* QUALITY SCORECARD */
+.quality-card { background:var(--surf-1); border:1px solid var(--border-md); border-radius:var(--r-md); padding:16px 20px; }
+.quality-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+.quality-title { font-size:13px; font-weight:600; color:var(--text); }
+.quality-score { font-size:28px; font-weight:700; font-family:var(--mono); }
+.quality-score.green { color:var(--success); }
+.quality-score.amber { color:var(--warn); }
+.quality-score.red   { color:var(--danger); }
+.quality-bar-wrap { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.quality-bar-label { font-size:11px; color:var(--text-3); min-width:90px; }
+.quality-bar-track { flex:1; height:4px; background:var(--border); border-radius:4px; overflow:hidden; }
+.quality-bar-fill { height:100%; border-radius:4px; transition:width .6s ease; }
+.quality-bar-val { font-size:11px; font-family:var(--mono); color:var(--text-2); min-width:36px; text-align:right; }
+.quality-gaps { margin-top:12px; }
+.quality-gaps-title { font-size:11px; font-weight:600; color:var(--text-3); text-transform:uppercase; letter-spacing:.8px; margin-bottom:8px; }
+.gap-item { display:flex; gap:8px; align-items:flex-start; font-size:12px; color:var(--text-2); padding:5px 0; border-bottom:0.5px solid var(--border); line-height:1.5; }
+.gap-item:last-child { border-bottom:none; }
+.gap-item::before { content:'⚠'; font-size:11px; color:var(--warn); flex-shrink:0; margin-top:1px; }
+
+/* TC CARDS */
+.tc-card { background:var(--surf-1); border:1px solid var(--border); border-radius:var(--r-md); overflow:hidden; animation:card-rise .35s ease; transition:border-color .2s; }
+.tc-card:hover { border-color:var(--border-md); }
+@keyframes card-rise { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+.tc-card-head { background:var(--surf-2); border-bottom:1px solid var(--border); padding:11px 18px; display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.tc-card-left { display:flex; align-items:center; gap:10px; min-width:0; flex:1; }
+.tc-id { font-family:var(--mono); font-size:10px; color:var(--success); background:rgba(52,211,153,0.09); border:1px solid rgba(52,211,153,0.2); padding:2px 8px; border-radius:5px; flex-shrink:0; }
+.tc-title-edit { font-size:12.5px; font-weight:600; color:var(--text); line-height:1.45; background:transparent; border:none; outline:none; width:100%; font-family:var(--sans); cursor:text; }
+.tc-title-edit:focus { background:var(--surf-3); border-radius:4px; padding:2px 6px; }
+.tc-card-actions { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+.tc-type { font-size:9px; font-weight:700; letter-spacing:0.8px; text-transform:uppercase; padding:3px 10px; border-radius:20px; }
+.tc-type.positive { background:rgba(108,99,255,0.12); color:var(--primary-lt); }
+.tc-type.negative { background:rgba(248,113,113,0.12); color:var(--danger); }
+.tc-clarity-note { font-size:11px; color:var(--text-3); font-style:italic; padding:7px 18px; background:rgba(108,99,255,0.04); border-bottom:1px solid var(--border); display:none; }
+.tc-clarity-note.show { display:block; }
+.icon-btn { background:var(--surf-3); border:1px solid var(--border-md); border-radius:6px; padding:4px 8px; color:var(--text-3); cursor:pointer; font-size:12px; transition:all .15s; display:flex; align-items:center; gap:4px; white-space:nowrap; }
+.icon-btn:hover { border-color:var(--primary); color:var(--primary-lt); }
+.icon-btn.spinning { opacity:.6; pointer-events:none; }
+.steps-table { width:100%; border-collapse:collapse; font-size:12px; }
+.steps-table th { text-align:left; padding:8px 16px; font-size:10px; font-weight:600; letter-spacing:.8px; text-transform:uppercase; color:var(--text-3); border-bottom:1px solid var(--border); }
+.steps-table td { padding:9px 16px; border-bottom:1px solid var(--border); vertical-align:top; line-height:1.55; }
+.steps-table tr:last-child td { border-bottom:none; }
+.col-num      { color:var(--text-3); font-family:var(--mono); font-size:11px; width:32px; }
+.col-action   { color:var(--text); width:45%; }
+.col-expected { color:var(--text-2); }
+.step-edit { background:transparent; border:none; outline:none; font-family:var(--sans); font-size:12px; width:100%; line-height:1.6; cursor:text; color:var(--text); caret-color:var(--primary-lt); resize:none; overflow:hidden; display:block; }
+.step-edit:focus { background:var(--surf-3); border-radius:4px; padding:2px 6px; color:var(--text); }
+.col-expected .step-edit { color:var(--text-2); }
+.col-expected .step-edit:focus { color:var(--text); }
+
+/* FIX: expected result cell — wrap text, no overflow */
+.col-expected { color:var(--text-2); white-space:normal; word-break:break-word; }
+.col-expected .step-edit { white-space:normal; word-break:break-word; resize:none; overflow:hidden; min-height:20px; line-height:1.6; }
+
+/* DELETE CONFIRMATION MODAL */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.65); display:flex; align-items:center; justify-content:center; z-index:999; animation:fadeOverlay .15s ease; }
+@keyframes fadeOverlay { from{opacity:0} to{opacity:1} }
+.modal-box { background:var(--surf-1); border:1px solid var(--border-md); border-radius:var(--r-lg); padding:28px 32px; max-width:380px; width:90%; animation:modalPop .2s ease; }
+@keyframes modalPop { from{opacity:0;transform:scale(.95) translateY(8px)} to{opacity:1;transform:none} }
+.modal-icon { width:44px; height:44px; border-radius:12px; background:rgba(248,113,113,0.1); border:1px solid rgba(248,113,113,0.25); display:flex; align-items:center; justify-content:center; margin-bottom:16px; }
+.modal-title { font-size:15px; font-weight:700; color:var(--text); margin-bottom:6px; }
+.modal-desc { font-size:13px; color:var(--text-2); line-height:1.6; margin-bottom:22px; }
+.modal-tc-name { font-size:12px; font-style:italic; color:var(--text-3); background:var(--surf-3); border-radius:6px; padding:6px 10px; margin-bottom:22px; border-left:3px solid var(--danger); line-height:1.5; }
+.modal-actions { display:flex; gap:10px; justify-content:flex-end; }
+.modal-cancel { background:var(--surf-3); border:1px solid var(--border-md); border-radius:var(--r-sm); color:var(--text-2); font-family:var(--sans); font-size:13px; cursor:pointer; padding:9px 18px; transition:all .15s; }
+.modal-cancel:hover { border-color:var(--border-md); color:var(--text); }
+.modal-confirm-del { background:var(--danger); border:1px solid var(--danger); border-radius:var(--r-sm); color:#fff; font-family:var(--sans); font-size:13px; font-weight:600; cursor:pointer; padding:9px 20px; transition:all .15s; }
+.modal-confirm-del:hover { opacity:.88; }
+
+.col-ctrl { width:60px; text-align:right; vertical-align:middle; padding-right:10px !important; }
+
+/* COMBINE FEATURE */
+.tc-select-wrap { display:flex; align-items:center; gap:8px; padding:8px 18px 0; }
+.tc-checkbox { width:16px; height:16px; accent-color:var(--primary); cursor:pointer; flex-shrink:0; }
+.tc-checkbox-label { font-size:11px; color:var(--text-3); cursor:pointer; user-select:none; }
+.tc-card.selected { border-color:var(--primary); box-shadow:0 0 0 2px rgba(108,99,255,0.2); }
+.combine-bar { display:none; align-items:center; justify-content:space-between; gap:12px; padding:12px 20px; background:rgba(108,99,255,0.08); border:1px solid var(--primary); border-radius:var(--r-md); animation:card-rise .2s ease; }
+.combine-bar.show { display:flex; }
+.combine-bar-left { font-size:13px; color:var(--text); display:flex; align-items:center; gap:8px; }
+.combine-count { font-size:11px; font-weight:700; background:var(--primary); color:#fff; border-radius:20px; padding:2px 10px; }
+.combine-bar-right { display:flex; gap:8px; }
+.btn-combine { background:linear-gradient(135deg,var(--primary),var(--primary-dk)); border:1px solid var(--primary-lt); border-radius:var(--r-sm); color:#fff; font-family:var(--sans); font-size:13px; font-weight:600; cursor:pointer; padding:8px 20px; transition:all .2s; display:flex; align-items:center; gap:6px; }
+.btn-combine:hover { opacity:.9; }
+.btn-combine:disabled { opacity:.4; cursor:not-allowed; }
+.btn-combine-cancel { background:var(--surf-3); border:1px solid var(--border-md); border-radius:var(--r-sm); color:var(--text-3); font-family:var(--sans); font-size:13px; cursor:pointer; padding:8px 14px; transition:all .15s; }
+.btn-combine-cancel:hover { color:var(--danger); border-color:var(--danger); }
+.step-ctrl-wrap { display:flex; align-items:center; gap:3px; justify-content:flex-end; opacity:0; transition:opacity .15s; }
+tr:hover .step-ctrl-wrap { opacity:1; }
+.step-ctrl-btn { background:var(--surf-3); border:1px solid var(--border-md); border-radius:5px; width:20px; height:20px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-3); font-size:12px; line-height:1; transition:all .15s; flex-shrink:0; }
+.step-ctrl-btn:hover { border-color:var(--primary); color:var(--primary-lt); }
+.step-ctrl-btn.del:hover { border-color:var(--danger); color:var(--danger); }
+.add-step-row { display:flex; justify-content:flex-start; padding:8px 16px; border-top:0.5px dashed var(--border-md); }
+.add-step-btn { background:none; border:1px dashed var(--border-md); border-radius:6px; padding:5px 14px; font-size:11px; color:var(--text-3); cursor:pointer; transition:all .15s; display:flex; align-items:center; gap:5px; }
+.add-step-btn:hover { border-color:var(--primary); color:var(--primary-lt); }
+
+/* ACTION BAR (preview stage) */
+.action-bar { display:flex; align-items:center; justify-content:space-between; padding:14px 20px; background:var(--surf-1); border:1px solid var(--border-md); border-radius:var(--r-md); }
+.action-bar-left { font-size:13px; color:var(--text-2); }
+.action-bar-left strong { color:var(--text); }
+.action-bar-right { display:flex; gap:10px; }
+.btn-push { background:linear-gradient(135deg,var(--primary),var(--primary-dk)); border:1px solid var(--primary-lt); border-radius:var(--r-sm); color:#fff; font-family:var(--sans); font-size:13px; font-weight:600; cursor:pointer; padding:9px 24px; transition:all .2s; }
+.btn-push:hover { opacity:.9; }
+.btn-push:disabled { opacity:.4; cursor:not-allowed; }
+.btn-export { background:transparent; border:none; color:var(--text-3); font-family:var(--sans); font-size:12px; cursor:pointer; padding:4px 0; text-decoration:underline; text-underline-offset:3px; transition:color .15s; }
+.btn-export:hover { border-color:var(--primary); color:var(--primary-lt); }
+
+/* HISTORY TAB */
+.history-empty { text-align:center; padding:40px 20px; color:var(--text-3); font-size:13px; }
+.history-item { background:var(--surf-1); border:1px solid var(--border); border-radius:var(--r-md); padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.history-item:hover { border-color:var(--border-md); }
+.hist-left { display:flex; flex-direction:column; gap:4px; }
+.hist-title { font-size:13px; font-weight:500; color:var(--text); }
+.hist-meta { font-size:11px; color:var(--text-3); font-family:var(--mono); }
+.hist-right { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+.hist-count { font-size:12px; font-weight:600; color:var(--success); background:rgba(52,211,153,0.09); border:1px solid rgba(52,211,153,0.2); padding:2px 10px; border-radius:20px; }
+.hist-score { font-size:12px; font-weight:600; font-family:var(--mono); padding:2px 10px; border-radius:20px; }
+.hist-score.green { background:rgba(52,211,153,0.09); color:var(--success); }
+.hist-score.amber { background:rgba(251,191,36,0.09); color:var(--warn); }
+.hist-score.red   { background:rgba(248,113,113,0.09); color:var(--danger); }
+.hist-del { background:none; border:none; color:var(--text-3); cursor:pointer; font-size:14px; padding:4px; transition:color .15s; }
+.hist-del:hover { color:var(--danger); }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width:5px; height:5px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--surf-3); border-radius:4px; }
+
+/* SPINNER */
+@keyframes spin { to { transform:rotate(360deg); } }
+.spin { animation:spin 0.9s linear infinite; }
+</style>
+</head>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     HTML STRUCTURE
+     Topbar → Tabs → Page (Generate tab | History tab)
+═══════════════════════════════════════════════════════════════ -->
+<body>
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-icon">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <path d="M3 4.5h12M3 9h8M3 13.5h12" stroke="white" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-name">TC Generator</div>
+      <div class="brand-sub">Azure DevOps · AI-Powered Test Case Generator</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <a class="creator-link" href="https://www.linkedin.com/in/ahmed-ali-khamis/" target="_blank" rel="noopener">
+      <div class="creator-avatar">AK</div>
+      <div class="creator-info">
+        <div class="creator-name">Ahmed Khamis</div>
+        <div class="creator-role">Creator · QA Engineer</div>
+      </div>
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="flex-shrink:0; opacity:.5;">
+        <path d="M2 10L10 2M10 2H5M10 2v5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </a>
+    <div class="topbar-divider"></div>
+    <div class="status-dot"></div>
+    <div class="badge-pill">QA Automation</div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('generate')">Generate</button>
+  <button class="tab-btn" onclick="switchTab('history')" id="historyTabBtn">
+    History
+    <span class="tab-dot" id="historyDot"></span>
+  </button>
+</div>
+
+<!-- PAGE -->
+<div class="page">
+
+  <!-- ═══ GENERATE TAB ═══ -->
+  <div class="tab-panel active" id="tab-generate">
+
+    <!-- PROMPT -->
+    <div>
+      <div class="section-head">
+        <div class="section-accent"></div>
+        <div class="section-title">AI Prompt Instructions</div>
+      </div>
+      <!-- Templates bar -->
+      <div class="templates-bar" style="margin-bottom:8px;" id="templatesBar">
+        <span class="tpl-label">Templates:</span>
+        <button class="save-tpl-btn" onclick="saveTemplate()">+ Save current</button>
+      </div>
+      <div class="prompt-panel">
+        <div class="prompt-header">
+          <div class="prompt-header-left">
+            <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+              <path d="M2 3.5h11M2 7.5h8M2 11.5h11" stroke="#9095b0" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+            <span>Prompt</span>
+          </div>
+          <p>Instruct the AI on how to generate your test cases</p>
+        </div>
+        <textarea id="promptBox">You are a senior QA engineer. When given a user story, generate test cases following these rules:
+
+COVERAGE:
+- Read the full Description and Acceptance Criteria carefully
+- Every acceptance criteria point must be covered by at least one test case
+- Maximum 5 test cases (unless UI screenshots are provided — see visual rules)
+
+CONSOLIDATION — CRITICAL:
+- Any test case with fewer than 3 steps MUST be merged into the most thematically related test case
+- Goal: every test case should tell a complete, meaningful story with 3–7 steps
+
+STEPS:
+- Each step: Action + Expected Result
+- Expected Result format: "The [result] should be [expected outcome]"
+- Steps must be sequential — each step builds on the previous
+
+TITLE FORMAT:
+- [User Story Title] Validate that ...
+
+NEGATIVE TEST CASES:
+- Always include at least one negative test case</textarea>
+        <div class="prompt-footer">
+          <span class="char-count" id="charCount">0 chars</span>
+          <div class="prompt-tip">Be specific about your project context for better results</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONFIG -->
+    <div>
+      <div class="section-head">
+        <div class="section-accent"></div>
+        <div class="section-title">Configuration</div>
+      </div>
+      <div class="config-grid">
+        <!-- API Keys -->
+        <div class="config-panel">
+          <div class="config-panel-head">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="4.5" cy="4.5" r="3" stroke="#565c7a" stroke-width="1.2"/><path d="M6.5 6.5l4 4" stroke="#565c7a" stroke-width="1.2" stroke-linecap="round"/></svg>
+            API Keys
+          </div>
+          <div class="config-panel-body">
+            <div class="field">
+              <label>ADO Personal Access Token</label>
+              <div class="input-row">
+                <input type="password" id="adoToken" placeholder="Paste your PAT"/>
+                <button class="reveal-btn" onclick="revealToggle('adoToken')">👁</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>GitHub Token</label>
+              <div class="input-row">
+                <input type="password" id="githubToken" placeholder="Paste your GitHub token"/>
+                <button class="reveal-btn" onclick="revealToggle('githubToken')">👁</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>AI Model</label>
+              <select id="aiModel">
+                <option value="gpt-4o-mini">GPT-4o Mini — Fast &amp; Free</option>
+                <option value="gpt-4o">GPT-4o — Best Quality</option>
+                <option value="DeepSeek-V3-0324">DeepSeek V3</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <!-- ADO Settings -->
+        <div class="config-panel">
+          <div class="config-panel-head">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="1" y="1" width="10" height="10" rx="2" stroke="#565c7a" stroke-width="1.2"/><path d="M1 4h10" stroke="#565c7a" stroke-width="1.2"/></svg>
+            ADO Settings
+          </div>
+          <div class="config-panel-body">
+            <div class="field">
+              <label>Organization URL</label>
+              <input type="text" id="adoUrl" placeholder="https://dev.azure.com/your-org"/>
+            </div>
+            <div class="field">
+              <label>Project Name</label>
+              <input type="text" id="adoProject" placeholder="e.g. My Project"/>
+            </div>
+          </div>
+        </div>
+        <!-- Work Item IDs -->
+        <div class="config-panel">
+          <div class="config-panel-head">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 2h8M2 5h5M2 8h8" stroke="#565c7a" stroke-width="1.2" stroke-linecap="round"/></svg>
+            Work Item IDs
+          </div>
+          <div class="config-panel-body">
+            <div class="field">
+              <label>User Story ID</label>
+              <input type="number" id="storyId" placeholder="e.g. 1042"/>
+            </div>
+            <div class="two-col">
+              <div class="field">
+                <label>Test Plan ID</label>
+                <input type="number" id="planId" placeholder="e.g. 42"/>
+              </div>
+              <div class="field">
+                <label>Test Suite ID</label>
+                <input type="number" id="suiteId" placeholder="e.g. 7"/>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- UI SCREENSHOTS -->
+    <div>
+      <div class="section-head">
+        <div class="section-accent"></div>
+        <div class="section-title">UI Screenshots</div>
+        <span class="optional-badge">Optional</span>
+      </div>
+      <div class="upload-zone" id="uploadZone" ondragover="onDragOver(event,true)" ondragleave="onDragOver(event,false)" ondrop="onDrop(event)">
+        <input type="file" id="fileInput" accept="image/*" multiple onchange="addScreenshots(this.files)"/>
+        <div class="upload-icon">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <rect x="1" y="4" width="16" height="11" rx="2" stroke="#6c63ff" stroke-width="1.4"/>
+            <path d="M5 4V3a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1" stroke="#6c63ff" stroke-width="1.4"/>
+            <circle cx="9" cy="9.5" r="2" stroke="#6c63ff" stroke-width="1.3"/>
+          </svg>
+        </div>
+        <div class="upload-label">
+          <strong>Drop UI screenshots here</strong>
+          <span>or click to browse — PNG, JPG, WebP — multiple files supported</span>
+        </div>
+      </div>
+      <div id="previewStrip" class="preview-strip" style="display:none"></div>
+      <div id="visionNotice" class="vision-notice" style="display:none">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="5.5" stroke="#fbbf24" stroke-width="1.2"/><path d="M6.5 4v3" stroke="#fbbf24" stroke-width="1.3" stroke-linecap="round"/><circle cx="6.5" cy="9" r=".7" fill="#fbbf24"/></svg>
+        Screenshots detected — model switched to <strong>&nbsp;GPT-4o&nbsp;</strong> (vision required)
+      </div>
+    </div>
+
+    <!-- GENERATE BUTTON -->
+    <div class="generate-wrap">
+      <button class="generate-btn" id="runBtn" onclick="run()">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 2.5l9 5.5-9 5.5V2.5z" fill="currentColor"/></svg>
+        Generate Test Cases
+      </button>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="results" id="results" style="display:none"></div>
+
+  </div>
+
+  <!-- ═══ HISTORY TAB ═══ -->
+  <div class="tab-panel" id="tab-history">
+    <div>
+      <div class="section-head">
+        <div class="section-accent"></div>
+        <div class="section-title">Generation History</div>
+      </div>
+      <div id="historyList" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<!-- ═══════════════════════════════════════════════════════════════
+     JAVASCRIPT
+     Sections (in order):
+       1.  State
+       2.  Init & Settings
+       3.  Tabs
+       4.  Prompt
+       5.  Templates
+       6.  History
+       7.  UI Helpers (reveal, drag-drop)
+       8.  Screenshots
+       9.  Log & ADO Auth
+      10.  Generate (main flow)
+      11.  Render Preview
+      12.  Collect Edited TCs
+      13.  Regenerate TC
+      14.  Push to ADO
+      15.  Export CSV
+      16.  Textarea Auto-resize
+      17.  Step Row Helpers
+      18.  Combine Feature
+      19.  Delete TC Modal
+      20.  XML Builder & Reset
+═══════════════════════════════════════════════════════════════ -->
+<script>
+
+// ─── STATE ─────────────────────────────────────────────
+let screenshots  = [];
+let generatedTCs = [];   // [{title, steps}, ...]  — preview state
+let storyMeta    = {};   // {title, desc, acc, area, iter}
+let templates    = JSON.parse(localStorage.getItem('tc_templates') || '[]');
+let history      = JSON.parse(localStorage.getItem('tc_history')   || '[]');
+
+
+// ─── INIT — restore saved settings ─────────────────────
+window.addEventListener('load', () => {
+  const s = JSON.parse(localStorage.getItem('tc_settings') || '{}');
+  if (s.adoUrl)     document.getElementById('adoUrl').value     = s.adoUrl;
+  if (s.adoProject) document.getElementById('adoProject').value = s.adoProject;
+  if (s.aiModel)    document.getElementById('aiModel').value    = s.aiModel;
+  updateCharCount();
+  renderTemplates();
+  renderHistory();
+});
+
+function saveSettings() {
+  localStorage.setItem('tc_settings', JSON.stringify({
+    adoUrl:     document.getElementById('adoUrl').value,
+    adoProject: document.getElementById('adoProject').value,
+    aiModel:    document.getElementById('aiModel').value,
+  }));
+}
+
+// Save settings whenever org/project/model fields change — NOT plan/suite (those change per sprint)
+['adoUrl','adoProject','aiModel'].forEach(id => {
+  document.getElementById(id).addEventListener('change', saveSettings);
+});
+
+
+// ─── TABS ──────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelector(`[onclick="switchTab('${name}')"]`).classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+
+// ─── PROMPT CHAR COUNT ─────────────────────────────────
+const promptEl = document.getElementById('promptBox');
+function updateCharCount() { document.getElementById('charCount').textContent = promptEl.value.length.toLocaleString() + ' chars'; }
+promptEl.addEventListener('input', updateCharCount);
+
+
+// ─── TEMPLATES ─────────────────────────────────────────
+function renderTemplates() {
+  const bar = document.getElementById('templatesBar');
+  bar.innerHTML = '<span class="tpl-label">Templates:</span>';
+  templates.forEach((t, i) => {
+    const chip = document.createElement('span'); chip.className = 'tpl-chip';
+    chip.innerHTML = `<span onclick="loadTemplate(${i})">${t.name}</span><span class="tpl-del" onclick="deleteTemplate(${i})">✕</span>`;
+    bar.appendChild(chip);
+  });
+  const saveBtn = document.createElement('button'); saveBtn.className = 'save-tpl-btn';
+  saveBtn.textContent = '+ Save current'; saveBtn.onclick = saveTemplate;
+  bar.appendChild(saveBtn);
+}
+
+function saveTemplate() {
+  const name = prompt('Template name:'); if (!name) return;
+  templates.push({ name, prompt: promptEl.value });
+  localStorage.setItem('tc_templates', JSON.stringify(templates));
+  renderTemplates();
+}
+
+function loadTemplate(i) {
+  promptEl.value = templates[i].prompt; updateCharCount();
+}
+
+function deleteTemplate(i) {
+  templates.splice(i, 1);
+  localStorage.setItem('tc_templates', JSON.stringify(templates));
+  renderTemplates();
+}
+
+
+// ─── HISTORY ───────────────────────────────────────────
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  document.getElementById('historyDot').classList.toggle('show', history.length > 0);
+  if (history.length === 0) { list.innerHTML = '<div class="history-empty">No generation history yet.</div>'; return; }
+  list.innerHTML = '';
+  [...history].reverse().forEach((h, ri) => {
+    const i = history.length - 1 - ri;
+    const scoreClass = h.score >= 80 ? 'green' : h.score >= 50 ? 'amber' : 'red';
+    const item = document.createElement('div'); item.className = 'history-item';
+    item.innerHTML = `
+      <div class="hist-left">
+        <div class="hist-title">${h.storyTitle}</div>
+        <div class="hist-meta">Story #${h.storyId} &nbsp;·&nbsp; ${h.date} &nbsp;·&nbsp; Plan ${h.planId} / Suite ${h.suiteId}</div>
+        ${h.ids ? '<div class="hist-meta">ADO IDs: ' + h.ids.map(id => '#'+id).join(', ') + '</div>' : ''}
+      </div>
+      <div class="hist-right">
+        <span class="hist-count">${h.count} TCs</span>
+        ${h.score != null ? `<span class="hist-score ${scoreClass}">${h.score}/100</span>` : ''}
+        <button class="hist-del" onclick="deleteHistory(${i})" title="Delete">✕</button>
+      </div>`;
+    list.appendChild(item);
+  });
+}
+
+function addHistory(entry) {
+  history.push(entry);
+  localStorage.setItem('tc_history', JSON.stringify(history));
+  renderHistory();
+}
+
+function deleteHistory(i) {
+  history.splice(i, 1);
+  localStorage.setItem('tc_history', JSON.stringify(history));
+  renderHistory();
+}
+
+
+// ─── REVEAL TOGGLE ─────────────────────────────────────
+function revealToggle(id) {
+  const el = document.getElementById(id); el.type = el.type === 'password' ? 'text' : 'password';
+}
+
+
+// ─── SCREENSHOTS ───────────────────────────────────────
+function onDragOver(e, active) { e.preventDefault(); document.getElementById('uploadZone').classList.toggle('drag-active', active); }
+function onDrop(e) { e.preventDefault(); document.getElementById('uploadZone').classList.remove('drag-active'); addScreenshots(e.dataTransfer.files); }
+
+function addScreenshots(fileList) {
+  const allowed = ['image/png','image/jpeg','image/webp','image/gif'];
+  Array.from(fileList).forEach(f => {
+    if (!allowed.includes(f.type)) return;
+    const reader = new FileReader();
+    reader.onload = ev => { screenshots.push({ file:f, dataUrl:ev.target.result }); renderPreviews(); };
+    reader.readAsDataURL(f);
+  });
+  document.getElementById('fileInput').value = '';
+}
+
+function removeScreenshot(idx) { screenshots.splice(idx, 1); renderPreviews(); }
+
+function renderPreviews() {
+  const strip = document.getElementById('previewStrip'), notice = document.getElementById('visionNotice'), modelEl = document.getElementById('aiModel');
+  if (!screenshots.length) { strip.style.display = 'none'; notice.style.display = 'none'; return; }
+  strip.style.display = 'flex'; notice.style.display = 'flex'; modelEl.value = 'gpt-4o';
+  strip.innerHTML = '';
+  const cnt = document.createElement('div'); cnt.className = 'preview-count';
+  cnt.textContent = screenshots.length + ' screenshot' + (screenshots.length > 1 ? 's' : '') + ' attached'; strip.appendChild(cnt);
+  screenshots.forEach((item, idx) => {
+    const thumb = document.createElement('div'); thumb.className = 'preview-thumb';
+    thumb.innerHTML = `<img src="${item.dataUrl}" alt="${item.file.name}"/><button class="remove-btn" onclick="removeScreenshot(${idx})">✕</button>`;
+    strip.appendChild(thumb);
+  });
+}
+
+
+// ─── LOG HELPER ────────────────────────────────────────
+function log(box, msg, cls='') {
+  const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = msg;
+  box.appendChild(d); box.scrollTop = box.scrollHeight;
+}
+
+
+// ─── ADO AUTH ──────────────────────────────────────────
+function adoH(token) {
+  return { 'Authorization':'Basic ' + btoa(unescape(encodeURIComponent(':'+token))), 'Content-Type':'application/json', 'Accept':'application/json' };
+}
+
+
+// ─── MAIN — GENERATE ───────────────────────────────────
+async function run() {
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  btn.innerHTML = `<svg class="spin" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1.5A6.5 6.5 0 1 1 1.5 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Generating…`;
+
+  const ADO_TOKEN    = document.getElementById('adoToken').value.trim();
+  const GITHUB_TOKEN = document.getElementById('githubToken').value.trim();
+  const AI_MODEL     = document.getElementById('aiModel').value;
+  const ADO_URL      = document.getElementById('adoUrl').value.trim().replace(/\/$/, '');
+  const ADO_PROJECT  = document.getElementById('adoProject').value.trim();
+  const STORY_ID     = document.getElementById('storyId').value.trim();
+  const PLAN_ID      = document.getElementById('planId').value.trim();
+  const SUITE_ID     = document.getElementById('suiteId').value.trim();
+  const PROMPT       = document.getElementById('promptBox').value.trim();
+
+  if (!ADO_TOKEN || !GITHUB_TOKEN || !STORY_ID || !PLAN_ID || !SUITE_ID || !ADO_URL || !ADO_PROJECT) {
+    alert('Please fill in all required fields.'); resetBtn(); return;
+  }
+
+  saveSettings();
+
+  const resultsEl = document.getElementById('results');
+  resultsEl.style.display = 'flex'; resultsEl.innerHTML = '';
+
+  const pw = document.createElement('div'); pw.className = 'progress-wrap';
+  pw.innerHTML = `<div class="progress-track"><div class="progress-bar" id="pbar"></div></div><div class="progress-meta"><span id="pstep">Starting…</span><span id="ppct">0%</span></div>`;
+  resultsEl.appendChild(pw);
+  const logPanel = document.createElement('div'); logPanel.className = 'log-panel'; resultsEl.appendChild(logPanel);
+
+  const setP = (pct, label) => { document.getElementById('pbar').style.width=pct+'%'; document.getElementById('pstep').textContent=label; document.getElementById('ppct').textContent=pct+'%'; };
+  resultsEl.scrollIntoView({ behavior:'smooth', block:'start' });
+
+  try {
+    // 1. Fetch story
+    log(logPanel, '[1/3] Fetching user story #' + STORY_ID + '…', 'info'); setP(10, 'Fetching user story…');
+    const sr = await fetch(`${ADO_URL}/${encodeURIComponent(ADO_PROJECT)}/_apis/wit/workitems/${STORY_ID}?api-version=6.0`, { headers: adoH(ADO_TOKEN) });
+    if (!sr.ok) throw new Error('ADO fetch failed: ' + sr.status + ' — check token and story ID');
+    const sd = await sr.json();
+    const title = sd.fields['System.Title'] || '';
+    const desc  = (sd.fields['System.Description'] || '').replace(/<[^>]+>/g, ' ');
+    const acc   = (sd.fields['Microsoft.VSTS.Common.AcceptanceCriteria'] || '').replace(/<[^>]+>/g, ' ');
+    const area  = sd.fields['System.AreaPath']      || ADO_PROJECT;
+    const iter  = sd.fields['System.IterationPath'] || ADO_PROJECT;
+    storyMeta = { title, desc, acc, area, iter, storyId: STORY_ID, planId: PLAN_ID, suiteId: SUITE_ID, adoUrl: ADO_URL, adoProject: ADO_PROJECT };
+    log(logPanel, '    Story: ' + title, 'ok');
+    log(logPanel, '    Area: ' + area + '  |  Iteration: ' + iter);
+
+    // 2. Generate test cases
+    log(logPanel, '[2/3] Calling GitHub Models (' + AI_MODEL + ')…', 'info'); setP(35, 'Generating test cases with AI…');
+
+    const visualRules = screenshots.length ? `\n\nUI screenshots are attached. Name every UI element exactly as it appears in the screenshots. Cover all visible states. You may produce up to 8 test cases when screenshots are provided.` : '';
+    const OUTPUT_FORMAT = `\n\nPlease respond with only a raw JSON array and nothing else — no explanation, no markdown, no code fences. The format should be:\n[{"title":"...","steps":[{"action":"...","expected":"..."}]}]`;
+    const textPrompt = `${PROMPT}${visualRules}\n\nUser Story Title: ${title}\n\nDescription:\n${desc}\n\nAcceptance Criteria:\n${acc || 'Not provided'}${OUTPUT_FORMAT}`;
+
+    let msgContent = textPrompt;
+    if (screenshots.length) {
+      msgContent = [{ type:'text', text:textPrompt }];
+      for (const item of screenshots) {
+        msgContent.push({ type:'image_url', image_url:{ url:`data:${item.file.type||'image/png'};base64,${item.dataUrl.split(',')[1]}`, detail:'high' } });
+      }
+      log(logPanel, '    Attaching ' + screenshots.length + ' screenshot(s)', 'ok');
+    }
+
+    let aiResp;
+    try {
+      aiResp = await fetch('https://models.inference.ai.azure.com/chat/completions', {
+        method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+GITHUB_TOKEN },
+        body: JSON.stringify({ model:AI_MODEL, messages:[{ role:'user', content:msgContent }], temperature:0.3, max_tokens:8000 })
+      });
+    } catch(e) { throw new Error('Network error — check firewall/VPN: ' + e.message); }
+
+    if (aiResp.status === 401) throw new Error('GitHub token invalid or expired.');
+    if (aiResp.status === 429) throw new Error('Rate limit hit — wait a moment and retry.');
+    if (!aiResp.ok) { let b=''; try { const j=await aiResp.json(); b=j.error?.message||JSON.stringify(j); } catch(_){} throw new Error('GitHub Models HTTP '+aiResp.status+(b?': '+b:'')); }
+
+    const ad = await aiResp.json();
+    let raw = ad.choices?.[0]?.message?.content?.trim();
+    if (!raw) throw new Error('AI returned empty response.');
+    const fence = raw.match(/```(?:json)?\s*([\s\S]*?)```/i); if (fence) raw = fence[1].trim();
+    let testCases = null;
+    try { testCases = JSON.parse(raw); } catch(_) {}
+    if (!testCases) { const m = raw.match(/\[[\s\S]*\]/); if (m) { try { testCases = JSON.parse(m[0]); } catch(_) {} } }
+    if (!testCases) { const lb = raw.lastIndexOf('}'); if (lb !== -1) { const c = raw.slice(0, lb+1); const fb = c.indexOf('['); if (fb !== -1) { try { testCases = JSON.parse(c.slice(fb)+']'); } catch(_) {} } } }
+    if (!testCases || !Array.isArray(testCases) || !testCases.length) throw new Error('Could not parse AI response. Try again.');
+    log(logPanel, '    Generated ' + testCases.length + ' test cases', 'ok');
+
+    // 3. Quality scoring — all TCs together
+    log(logPanel, '[3/3] Scoring test cases against acceptance criteria…', 'info'); setP(70, 'Running quality analysis…');
+    let qualityResult = null;
+    try {
+      const scorePrompt = `You are a senior QA lead reviewing test cases written for a user story.
+
+User Story Title: ${title}
+Description: ${desc}
+Acceptance Criteria: ${acc || 'Not provided'}
+
+These test cases were generated for this user story:
+${JSON.stringify(testCases, null, 2)}
+
+Please do the following honestly and strictly. First, extract every distinct acceptance criteria point as a separate item — if there are bullet points, each bullet is one AC point. Then for each AC point, determine if it is covered by at least one step across all test cases combined. List any AC points that are not covered at all. Finally, for each individual test case give a one-line clarity note about step quality only, not about coverage.
+
+Set overall_score to 0 — the system will calculate the real score from your coverage_breakdown automatically.
+
+Please respond with only this JSON and nothing else:
+{
+  "overall_score": 0,
+  "coverage_breakdown": [
+    {"ac_point": "exact description of AC point", "covered_by": "TC #1 step 2", "covered": true},
+    {"ac_point": "exact description", "covered_by": null, "covered": false}
+  ],
+  "gaps": ["exact AC point text that is not covered"],
+  "tc_notes": [
+    {"title": "exact tc title", "note": "one-line clarity note", "clarity_score": 80}
+  ]
+}`;
+
+      const scoreResp = await fetch('https://models.inference.ai.azure.com/chat/completions', {
+        method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+GITHUB_TOKEN },
+        body: JSON.stringify({ model:'gpt-4o-mini', messages:[{ role:'user', content:scorePrompt }], temperature:0.1, max_tokens:2000 })
+      });
+      if (scoreResp.ok) {
+        const scoreData = await scoreResp.json();
+        let scoreRaw = scoreData.choices?.[0]?.message?.content?.trim() || '';
+        const sf = scoreRaw.match(/```(?:json)?\s*([\s\S]*?)```/i); if (sf) scoreRaw = sf[1].trim();
+        try { qualityResult = JSON.parse(scoreRaw); } catch(_) { const sm = scoreRaw.match(/\{[\s\S]*\}/); if (sm) { try { qualityResult = JSON.parse(sm[0]); } catch(_){} } }
+
+        if (qualityResult) {
+          // Calculate score mathematically — never trust AI's number
+          const breakdown    = qualityResult.coverage_breakdown || [];
+          const totalAC      = breakdown.length;
+          const coveredAC    = breakdown.filter(c => c.covered).length;
+          const coveragePct  = totalAC > 0 ? Math.round((coveredAC / totalAC) * 100) : 50;
+
+          // Clarity: average of tc_notes clarity_score, fallback 70 if not provided
+          const notes        = qualityResult.tc_notes || [];
+          const clarityScores = notes.map(n => typeof n.clarity_score === 'number' ? n.clarity_score : 70);
+          const clarityPct   = clarityScores.length > 0 ? Math.round(clarityScores.reduce((a,b)=>a+b,0) / clarityScores.length) : 70;
+
+          // Negative TC bonus
+          const hasNegative  = testCases.some(tc => /negat|invalid|missing|error|wrong|fail/i.test(tc.title));
+          const negativePct  = hasNegative ? 100 : 20;
+
+          // Weighted overall: coverage 60%, clarity 30%, negative 10%
+          qualityResult.overall_score  = Math.round((coveragePct * 0.60) + (clarityPct * 0.30) + (negativePct * 0.10));
+          qualityResult._coveragePct   = coveragePct;
+          qualityResult._clarityPct    = clarityPct;
+          qualityResult._negativePct   = negativePct;
+
+          log(logPanel, `    Quality score: ${qualityResult.overall_score}/100  (coverage ${coveragePct}% · clarity ${clarityPct}% · negatives ${negativePct}%)`, 'ok');
+        }
+      }
+    } catch(_) { log(logPanel, '    Quality scoring skipped (non-critical)', 'warn'); }
+
+    generatedTCs = testCases;
+    setP(100, 'Done — review and push to ADO');
+    log(logPanel, '✓ Ready for review — edit any test case before pushing', 'ok');
+
+    // Render preview
+    renderPreview(resultsEl, qualityResult, ADO_TOKEN, GITHUB_TOKEN, AI_MODEL, PLAN_ID, SUITE_ID, title, STORY_ID);
+    // Auto-resize all expected result textareas
+    setTimeout(() => { document.querySelectorAll('.step-edit').forEach(autoResize); }, 50);
+
+  } catch(err) {
+    log(logPanel, '✗ ' + err.message, 'err');
+    document.getElementById('pbar').style.width = '0%';
+    document.getElementById('pstep').textContent = 'Failed';
+  }
+  resetBtn();
+}
+
+
+// ─── RENDER PREVIEW (edit + quality + push) ────────────
+function renderPreview(container, quality, adoToken, githubToken, aiModel, planId, suiteId, storyTitle, storyId) {
+  // Quality scorecard
+  if (quality) {
+    const scoreClass = quality.overall_score >= 80 ? 'green' : quality.overall_score >= 50 ? 'amber' : 'red';
+    const qCard = document.createElement('div'); qCard.className = 'quality-card';
+
+    // Use the mathematically computed breakdown values
+    const coveragePct = quality._coveragePct ?? Math.round(((quality.coverage_breakdown||[]).filter(c=>c.covered).length / Math.max(1,(quality.coverage_breakdown||[]).length))*100);
+    const clarityPct  = quality._clarityPct  ?? 70;
+    const negativePct = quality._negativePct ?? ((generatedTCs||[]).some(tc => /negat|invalid|missing|error|wrong|fail/i.test(tc.title)) ? 100 : 20);
+
+    const barColor = quality.overall_score >= 80 ? 'var(--success)' : quality.overall_score >= 50 ? 'var(--warn)' : 'var(--danger)';
+
+    qCard.innerHTML = `
+      <div class="quality-header">
+        <div class="quality-title">Quality Scorecard — Full Set</div>
+        <div class="quality-score ${scoreClass}">${quality.overall_score}<span style="font-size:14px; color:var(--text-3)">/100</span></div>
+      </div>
+      <div style="font-size:11px; color:var(--text-3); margin-bottom:12px;">Weighted: AC coverage 60% · step clarity 30% · negative TCs 10%</div>
+      <div class="quality-bar-wrap">
+        <div class="quality-bar-label">AC Coverage</div>
+        <div class="quality-bar-track"><div class="quality-bar-fill" style="width:${coveragePct}%; background:${barColor};"></div></div>
+        <div class="quality-bar-val">${coveragePct}%</div>
+      </div>
+      <div class="quality-bar-wrap">
+        <div class="quality-bar-label">Step clarity</div>
+        <div class="quality-bar-track"><div class="quality-bar-fill" style="width:${clarityPct}%; background:${barColor};"></div></div>
+        <div class="quality-bar-val">${clarityPct}%</div>
+      </div>
+      <div class="quality-bar-wrap">
+        <div class="quality-bar-label">Negative TCs</div>
+        <div class="quality-bar-track"><div class="quality-bar-fill" style="width:${negativePct}%; background:${barColor};"></div></div>
+        <div class="quality-bar-val">${negativePct}%</div>
+      </div>
+      ${quality.gaps && quality.gaps.length ? `
+      <div class="quality-gaps">
+        <div class="quality-gaps-title">Coverage gaps — not covered by any test case</div>
+        ${quality.gaps.map(g => `<div class="gap-item">${g}</div>`).join('')}
+      </div>` : '<div style="margin-top:10px; font-size:12px; color:var(--success);">✓ All acceptance criteria appear to be covered</div>'}`;
+    container.appendChild(qCard);
+  }
+
+  // Label
+  const lbl = document.createElement('div'); lbl.className = 'results-label'; lbl.textContent = 'Preview — Edit Before Pushing';
+  container.appendChild(lbl);
+
+  // Combine bar (hidden until 2+ selected)
+  const combineBar = document.createElement('div'); combineBar.className = 'combine-bar'; combineBar.id = 'combineBar';
+  combineBar.innerHTML = `
+    <div class="combine-bar-left">
+      <span class="combine-count" id="combineCount">0</span>
+      test cases selected to combine
+    </div>
+    <div class="combine-bar-right">
+      <button class="btn-combine-cancel" onclick="clearCombineSelection()">Cancel</button>
+      <button class="btn-combine" id="combineBtn" onclick="combineSelectedTCs()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M7 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Combine with AI
+      </button>
+    </div>`;
+  container.appendChild(combineBar);
+
+  // TC cards (editable)
+  generatedTCs.forEach((tc, tcIdx) => {
+    const neg = /negat|invalid|missing|error|wrong|fail/i.test(tc.title);
+    const clarityNote = quality?.tc_notes?.find(n => n.title === tc.title || tc.title.includes(n.title?.slice(0,20)))?.note || '';
+
+    const card = document.createElement('div'); card.className = 'tc-card'; card.id = 'tc-card-' + tcIdx;
+    card.innerHTML = `
+      <div class="tc-card-head">
+        <div class="tc-card-left">
+          <input type="checkbox" class="tc-checkbox" id="tc-check-${tcIdx}" onchange="onCombineCheck(${tcIdx})" title="Select to combine"/>
+          <span class="tc-id">TC ${tcIdx+1}</span>
+          <input class="tc-title-edit" id="tc-title-${tcIdx}" value="${tc.title.replace(/"/g,'&quot;')}" title="Click to edit title"/>
+        </div>
+        <div class="tc-card-actions">
+          <span class="tc-type ${neg?'negative':'positive'}">${neg?'Negative':'Positive'}</span>
+          <button class="icon-btn" onclick="regenerateTC(${tcIdx})" title="Regenerate this test case">↺ Regen</button>
+          <button class="icon-btn" style="color:var(--danger); border-color:rgba(248,113,113,0.25);" onclick="confirmDeleteTC(${tcIdx})" title="Delete this test case">✕ Delete</button>
+        </div>
+      </div>
+      ${clarityNote ? `<div class="tc-clarity-note show">💡 ${clarityNote}</div>` : ''}
+      <table class="steps-table">
+        <thead><tr><th style="width:32px">#</th><th>Action</th><th>Expected Result</th><th style="width:60px"></th></tr></thead>
+        <tbody id="steps-${tcIdx}">
+          ${(tc.steps||[]).map((s,si) => renderStepRow(tcIdx, si, s.action, s.expected)).join('')}
+        </tbody>
+      </table>
+      <div class="add-step-row">
+        <button class="add-step-btn" onclick="addStep(${tcIdx})">+ Add step</button>
+      </div>`;
+    container.appendChild(card);
+  });
+
+  // Action bar
+  const bar = document.createElement('div'); bar.className = 'action-bar'; bar.id = 'actionBar';
+  bar.innerHTML = `
+    <div class="action-bar-left">
+      <strong>${generatedTCs.length} test cases</strong> ready to push to ADO
+      ${quality ? ` &nbsp;·&nbsp; Quality score: <strong style="color:${quality.overall_score>=80?'var(--success)':quality.overall_score>=50?'var(--warn)':'var(--danger)'}">${quality.overall_score}/100</strong>` : ''}
+    </div>
+    <div class="action-bar-right">
+      <button class="btn-export" onclick="exportCSV()">Export CSV</button>
+      <button class="btn-push" id="pushBtn" onclick="pushToADO('${adoToken}','${planId}','${suiteId}','${storyId}','${storyTitle}',${quality?.overall_score??null})">Push to ADO</button>
+    </div>`;
+  container.appendChild(bar);
+}
+
+
+// ─── COLLECT EDITED TCs FROM DOM ───────────────────────
+function collectEditedTCs() {
+  return generatedTCs.map((tc, tcIdx) => {
+    const title = document.getElementById('tc-title-' + tcIdx)?.value || tc.title;
+    const tbody = document.getElementById('steps-' + tcIdx);
+    const rows  = tbody ? Array.from(tbody.querySelectorAll('tr')) : [];
+    const steps = rows.map((row, si) => ({
+      action:   row.querySelector(`[id^="action-${tcIdx}-"]`)?.value   || '',
+      expected: row.querySelector(`[id^="expected-${tcIdx}-"]`)?.value || '',
+    })).filter(s => s.action.trim() || s.expected.trim());
+    return { title, steps };
+  });
+}
+
+
+// ─── REGENERATE SINGLE TC ──────────────────────────────
+async function regenerateTC(tcIdx) {
+  const githubToken = document.getElementById('githubToken').value.trim();
+  const aiModel     = document.getElementById('aiModel').value;
+  if (!githubToken) { alert('GitHub token is required for regeneration.'); return; }
+
+  const btn = document.querySelector(`#tc-card-${tcIdx} .icon-btn`);
+  btn.classList.add('spinning'); btn.textContent = '↻ …';
+
+  const tcTitle     = document.getElementById('tc-title-' + tcIdx)?.value || generatedTCs[tcIdx].title;
+  const otherTCTitles = generatedTCs.map((t,i) => i === tcIdx ? null : `TC ${i+1}: ${t.title}`).filter(Boolean).join('\n');
+
+  const regenPrompt = `You are a senior QA engineer improving a specific test case.
+
+The test case to improve is titled: "${tcTitle}"
+
+First, read this user story carefully and identify which part of the description or acceptance criteria this test case title refers to. Focus only on that specific part.
+
+User story title: ${storyMeta.title}
+
+Description:
+${storyMeta.desc}
+
+Acceptance Criteria:
+${storyMeta.acc || 'Not provided'}
+
+These other test cases already exist for this story, so do not overlap with them:
+${otherTCTitles || 'None'}
+
+Now write improved steps for the test case titled "${tcTitle}" based only on the relevant part of the user story you identified.
+
+Requirements:
+- Reference exact UI element names, field labels, and button text from the user story
+- Every expected result must follow the format: "The [element] should [outcome]"
+- Write between 3 and 8 steps
+- Do not write vague steps — be specific about which page, field, or button
+- Do not duplicate scenarios already covered by the other test cases listed above
+- Keep the title exactly as given — do not change it
+
+Return only this JSON with no explanation:
+{"title":"${tcTitle.replace(/"/g,'\\"')}","steps":[{"action":"...","expected":"..."}]}`;
+
+  try {
+    const resp = await fetch('https://models.inference.ai.azure.com/chat/completions', {
+      method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+githubToken },
+      body: JSON.stringify({ model:aiModel, messages:[{ role:'user', content:regenPrompt }], temperature:0.5, max_tokens:2000 })
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    let raw = data.choices?.[0]?.message?.content?.trim() || '';
+    const fence = raw.match(/```(?:json)?\s*([\s\S]*?)```/i); if (fence) raw = fence[1].trim();
+    let newTC = null;
+    try { newTC = JSON.parse(raw); } catch(_) { const m = raw.match(/\{[\s\S]*\}/); if (m) { try { newTC = JSON.parse(m[0]); } catch(_) {} } }
+    if (!newTC) throw new Error('Could not parse');
+
+    generatedTCs[tcIdx] = newTC;
+
+    // Re-render steps only — keep whatever title the user may have edited
+    const card = document.getElementById('tc-card-' + tcIdx);
+    const neg = /negat|invalid|missing|error|wrong|fail/i.test(newTC.title);
+    card.querySelector('.tc-type').className = 'tc-type ' + (neg?'negative':'positive');
+    card.querySelector('.tc-type').textContent = neg ? 'Negative' : 'Positive';
+    const tbody = document.getElementById('steps-' + tcIdx);
+    tbody.innerHTML = (newTC.steps||[]).map((s,si) => renderStepRow(tcIdx, si, s.action, s.expected)).join('');
+  } catch(e) { alert('Regeneration failed: ' + e.message); }
+
+  btn.classList.remove('spinning'); btn.textContent = '↺ Regen';
+}
+
+
+// ─── PUSH TO ADO ───────────────────────────────────────
+async function pushToADO(adoToken, planId, suiteId, storyId, storyTitle, qualityScore) {
+  const pushBtn = document.getElementById('pushBtn');
+  pushBtn.disabled = true; pushBtn.textContent = 'Pushing…';
+
+  const { area, iter, adoUrl, adoProject } = storyMeta;
+  const tcs = collectEditedTCs();
+  const createdIds = [];
+
+  try {
+    for (const tc of tcs) {
+      const xml = buildStepsXml(tc.steps||[]);
+      const cr = await fetch(
+        `${adoUrl}/${encodeURIComponent(adoProject)}/_apis/wit/workitems/$Test%20Case?api-version=6.0`,
+        { method:'POST', headers:{...adoH(adoToken), 'Content-Type':'application/json-patch+json'},
+          body: JSON.stringify([
+            { op:'add', path:'/fields/System.Title',             value: tc.title },
+            { op:'add', path:'/fields/Microsoft.VSTS.TCM.Steps', value: xml },
+            { op:'add', path:'/fields/System.AreaPath',          value: area },
+            { op:'add', path:'/fields/System.IterationPath',     value: iter },
+          ]) }
+      );
+      if (!cr.ok) { console.warn('Could not create TC:', cr.status); continue; }
+      const { id } = await cr.json();
+      createdIds.push(id);
+
+      await fetch(
+        `${adoUrl}/${encodeURIComponent(adoProject)}/_apis/wit/workitems/${id}?api-version=6.0`,
+        { method:'PATCH', headers:{...adoH(adoToken), 'Content-Type':'application/json-patch+json'},
+          body: JSON.stringify([{ op:'add', path:'/relations/-', value:{
+            rel:'Microsoft.VSTS.Common.TestedBy-Reverse',
+            url:`${adoUrl}/${encodeURIComponent(adoProject)}/_apis/wit/workitems/${storyId}`,
+            attributes:{ comment:'Auto-generated by TC Generator' }
+          }}]) }
+      );
+
+      await fetch(
+        `${adoUrl}/${encodeURIComponent(adoProject)}/_apis/test/Plans/${planId}/Suites/${suiteId}/testcases/${id}?api-version=6.0`,
+        { method:'POST', headers: adoH(adoToken) }
+      );
+    }
+
+    // Save to history
+    addHistory({
+      storyId, storyTitle, planId, suiteId, date: new Date().toLocaleDateString(),
+      count: createdIds.length, ids: createdIds,
+      score: qualityScore != null ? qualityScore : null
+    });
+
+    pushBtn.textContent = '✓ Pushed ' + createdIds.length + ' TCs';
+    pushBtn.style.background = 'var(--success)';
+    pushBtn.style.borderColor = 'var(--success)';
+
+    // Update TC id badges
+    createdIds.forEach((id, i) => {
+      const badge = document.querySelector(`#tc-card-${i} .tc-id`);
+      if (badge) badge.textContent = '#' + id;
+    });
+
+  } catch(e) { alert('Push failed: ' + e.message); pushBtn.disabled = false; pushBtn.textContent = 'Push to ADO'; }
+}
+
+
+// ─── EXPORT CSV ────────────────────────────────────────
+function exportCSV() {
+  const tcs  = collectEditedTCs();
+  const rows = [['TC #','Title','Step #','Action','Expected Result']];
+  tcs.forEach((tc, i) => {
+    (tc.steps||[]).forEach((s, si) => {
+      rows.push([i+1, tc.title, si+1, s.action, s.expected]);
+    });
+  });
+  const csv = rows.map(r => r.map(c => '"' + String(c).replace(/"/g,'""') + '"').join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'test_cases_story_' + (storyMeta.storyId || 'export') + '.csv';
+  a.click();
+}
+
+// Auto-resize textarea to fit content
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
+}
+
+
+// ─── STEP ROW HELPERS ──────────────────────────────────
+function renderStepRow(tcIdx, si, action, expected) {
+  return `<tr id="step-row-${tcIdx}-${si}">
+    <td class="col-num">${si+1}</td>
+    <td class="col-action"><textarea class="step-edit" id="action-${tcIdx}-${si}" rows="2" placeholder="Describe the action…" oninput="autoResize(this)">${(action||'').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea></td>
+    <td class="col-expected"><textarea class="step-edit" id="expected-${tcIdx}-${si}" rows="2" placeholder="The [result] should be…" oninput="autoResize(this)">${(expected||'').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea></td>
+    <td class="col-ctrl">
+      <div class="step-ctrl-wrap">
+        <button class="step-ctrl-btn" onclick="moveStep(${tcIdx},${si},-1)" title="Move up">↑</button>
+        <button class="step-ctrl-btn" onclick="moveStep(${tcIdx},${si},1)" title="Move down">↓</button>
+        <button class="step-ctrl-btn del" onclick="deleteStep(${tcIdx},${si})" title="Delete step">✕</button>
+      </div>
+    </td>
+  </tr>`;
+}
+
+function addStep(tcIdx) {
+  const tbody = document.getElementById('steps-' + tcIdx);
+  const si = tbody.querySelectorAll('tr').length;
+  const row = document.createElement('tbody');
+  row.innerHTML = renderStepRow(tcIdx, si, '', '');
+  tbody.appendChild(row.firstElementChild);
+}
+
+function deleteStep(tcIdx, si) {
+  const row = document.getElementById('step-row-' + tcIdx + '-' + si);
+  if (row) { row.remove(); renumberSteps(tcIdx); }
+}
+
+function moveStep(tcIdx, si, dir) {
+  const tbody  = document.getElementById('steps-' + tcIdx);
+  const rows   = Array.from(tbody.querySelectorAll('tr'));
+  const target = si + dir;
+  if (target < 0 || target >= rows.length) return;
+  const aA = document.getElementById('action-'   + tcIdx + '-' + si);
+  const eA = document.getElementById('expected-' + tcIdx + '-' + si);
+  const aB = document.getElementById('action-'   + tcIdx + '-' + target);
+  const eB = document.getElementById('expected-' + tcIdx + '-' + target);
+  [aA.value, aB.value] = [aB.value, aA.value];
+  [eA.value, eB.value] = [eB.value, eA.value];
+  if (eA.tagName === 'TEXTAREA') { autoResize(eA); autoResize(eB); }
+  if (aA.tagName === 'TEXTAREA') { autoResize(aA); autoResize(aB); }
+}
+
+function renumberSteps(tcIdx) {
+  const tbody = document.getElementById('steps-' + tcIdx);
+  Array.from(tbody.querySelectorAll('tr')).forEach((row, i) => {
+    const numCell = row.querySelector('.col-num'); if (numCell) numCell.textContent = i + 1;
+    // update IDs
+    const actionInput   = row.querySelector('[id^="action-"]');
+    const expectedInput = row.querySelector('[id^="expected-"]');
+    const ctrlBtns      = row.querySelectorAll('.step-ctrl-btn');
+    if (actionInput)   actionInput.id   = 'action-'   + tcIdx + '-' + i;
+    if (expectedInput) expectedInput.id = 'expected-' + tcIdx + '-' + i;
+    row.id = 'step-row-' + tcIdx + '-' + i;
+    if (ctrlBtns[0]) ctrlBtns[0].setAttribute('onclick', `moveStep(${tcIdx},${i},-1)`);
+    if (ctrlBtns[1]) ctrlBtns[1].setAttribute('onclick', `moveStep(${tcIdx},${i},1)`);
+    if (ctrlBtns[2]) ctrlBtns[2].setAttribute('onclick', `deleteStep(${tcIdx},${i})`);
+  });
+}
+
+
+// ─── COMBINE FEATURE ───────────────────────────────────
+let combineSelection = new Set();
+
+function onCombineCheck(tcIdx) {
+  const checked = document.getElementById('tc-check-' + tcIdx)?.checked;
+  const card    = document.getElementById('tc-card-' + tcIdx);
+  if (checked) { combineSelection.add(tcIdx); card.classList.add('selected'); }
+  else         { combineSelection.delete(tcIdx); card.classList.remove('selected'); }
+  updateCombineBar();
+}
+
+function updateCombineBar() {
+  const bar = document.getElementById('combineBar');
+  const cnt = document.getElementById('combineCount');
+  if (!bar) return;
+  if (combineSelection.size >= 2) {
+    bar.classList.add('show');
+    if (cnt) cnt.textContent = combineSelection.size;
+  } else {
+    bar.classList.remove('show');
+  }
+}
+
+function clearCombineSelection() {
+  combineSelection.forEach(i => {
+    const cb   = document.getElementById('tc-check-' + i);
+    const card = document.getElementById('tc-card-' + i);
+    if (cb)   cb.checked = false;
+    if (card) card.classList.remove('selected');
+  });
+  combineSelection.clear();
+  updateCombineBar();
+}
+
+async function combineSelectedTCs() {
+  const githubToken = document.getElementById('githubToken').value.trim();
+  const aiModel     = document.getElementById('aiModel').value;
+  if (!githubToken) { alert('GitHub token is required to combine.'); return; }
+  if (combineSelection.size < 2) return;
+
+  const btn = document.getElementById('combineBtn');
+  btn.disabled = true; btn.innerHTML = `<svg class="spin" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1.5A5.5 5.5 0 1 1 1.5 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Combining…`;
+
+  const selectedIdxs  = [...combineSelection].sort((a,b) => a-b);
+  const selectedTCs   = selectedIdxs.map(i => ({
+    idx:   i,
+    title: document.getElementById('tc-title-' + i)?.value || generatedTCs[i].title,
+    steps: collectStepsForTC(i),
+  }));
+
+  const combinePrompt = `You are a senior QA engineer writing a single merged test case.
+
+The user story is titled "${storyMeta.title}".
+
+Here is the story description:
+${storyMeta.desc}
+
+Acceptance criteria:
+${storyMeta.acc || 'Not provided'}
+
+The following test cases need to be merged into one:
+${selectedTCs.map((tc, i) => `
+Test case ${i+1}: ${tc.title}
+${tc.steps.map((s,si) => `Step ${si+1}: ${s.action} — expected: ${s.expected}`).join('\n')}`).join('\n')}
+
+Please write a single combined test case that merges all of the above into one logical sequential flow. When merging, remove any duplicated steps such as launching the app or navigating to the same page appearing more than once. Keep every unique validation from all test cases. The steps should flow naturally so each step builds on the previous one. Every step must include a specific expected result following the format: the [element] should [outcome]. Choose a combined title that clearly describes the full scenario covered.
+
+Return only this JSON with no explanation:
+{"title":"combined title here","steps":[{"action":"...","expected":"..."}]}`;
+
+  try {
+    const resp = await fetch('https://models.inference.ai.azure.com/chat/completions', {
+      method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+githubToken },
+      body: JSON.stringify({ model: aiModel, messages:[{ role:'user', content:combinePrompt }], temperature:0.2, max_tokens:3000 })
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    let raw = data.choices?.[0]?.message?.content?.trim() || '';
+    const fence = raw.match(/```(?:json)?\s*([\s\S]*?)```/i); if (fence) raw = fence[1].trim();
+    let combined = null;
+    try { combined = JSON.parse(raw); } catch(_) { const m = raw.match(/\{[\s\S]*\}/); if (m) { try { combined = JSON.parse(m[0]); } catch(_){} } }
+    if (!combined || !combined.title || !combined.steps) throw new Error('Could not parse combined TC');
+
+    // Replace first selected TC with combined result, remove the rest
+    const firstIdx = selectedIdxs[0];
+    generatedTCs[firstIdx] = combined;
+
+    // Update first card in place
+    document.getElementById('tc-title-' + firstIdx).value = combined.title;
+    const neg = /negat|invalid|missing|error|wrong|fail/i.test(combined.title);
+    const typeEl = document.querySelector(`#tc-card-${firstIdx} .tc-type`);
+    if (typeEl) { typeEl.className = 'tc-type ' + (neg?'negative':'positive'); typeEl.textContent = neg?'Negative':'Positive'; }
+    const tbody = document.getElementById('steps-' + firstIdx);
+    if (tbody) tbody.innerHTML = combined.steps.map((s,si) => renderStepRow(firstIdx, si, s.action, s.expected)).join('');
+
+    // Remove other selected cards and from generatedTCs
+    const toRemove = selectedIdxs.slice(1).sort((a,b) => b-a); // remove from highest idx first
+    toRemove.forEach(i => {
+      const card = document.getElementById('tc-card-' + i);
+      if (card) card.remove();
+      generatedTCs.splice(i, 1);
+    });
+
+    // Update action bar count
+    const actionLeft = document.querySelector('.action-bar-left strong');
+    if (actionLeft) actionLeft.textContent = generatedTCs.length + ' test cases';
+
+    clearCombineSelection();
+
+  } catch(e) { alert('Combine failed: ' + e.message); }
+
+  btn.disabled = false; btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M7 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Combine with AI`;
+}
+
+function collectStepsForTC(tcIdx) {
+  const tbody = document.getElementById('steps-' + tcIdx);
+  if (!tbody) return generatedTCs[tcIdx]?.steps || [];
+  return Array.from(tbody.querySelectorAll('tr')).map((row, si) => ({
+    action:   row.querySelector(`[id^="action-${tcIdx}-"]`)?.value   || '',
+    expected: row.querySelector(`[id^="expected-${tcIdx}-"]`)?.value || '',
+  })).filter(s => s.action.trim() || s.expected.trim());
+}
+
+
+// ─── DELETE TC WITH CONFIRMATION MODAL ─────────────────
+function confirmDeleteTC(tcIdx) {
+  const title = document.getElementById('tc-title-' + tcIdx)?.value || generatedTCs[tcIdx]?.title || 'this test case';
+
+  // Remove any existing modal
+  const existing = document.getElementById('deleteModal');
+  if (existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay'; overlay.id = 'deleteModal';
+  overlay.innerHTML = `
+    <div class="modal-box">
+      <div class="modal-icon">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+          <path d="M7 3h6M3 6h14M5 6l1 11h8l1-11" stroke="#f87171" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M8 10v4M12 10v4" stroke="#f87171" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="modal-title">Delete test case?</div>
+      <div class="modal-desc">This test case will be removed from the preview. This action cannot be undone.</div>
+      <div class="modal-tc-name">${title}</div>
+      <div class="modal-actions">
+        <button class="modal-cancel" onclick="document.getElementById('deleteModal').remove()">Cancel</button>
+        <button class="modal-confirm-del" onclick="deleteTC(${tcIdx})">Yes, delete</button>
+      </div>
+    </div>`;
+
+  // Close on overlay click
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+  document.body.appendChild(overlay);
+}
+
+function deleteTC(tcIdx) {
+  // Remove modal
+  const modal = document.getElementById('deleteModal');
+  if (modal) modal.remove();
+
+  // Remove card from DOM
+  const card = document.getElementById('tc-card-' + tcIdx);
+  if (card) card.remove();
+
+  // Remove from generatedTCs
+  generatedTCs.splice(tcIdx, 1);
+
+  // Also remove from combine selection if selected
+  combineSelection.delete(tcIdx);
+  // Rebuild selection with shifted indices
+  const newSel = new Set();
+  combineSelection.forEach(i => { if (i < tcIdx) newSel.add(i); else if (i > tcIdx) newSel.add(i - 1); });
+  combineSelection.clear(); newSel.forEach(i => combineSelection.add(i));
+  updateCombineBar();
+
+  // Update action bar count
+  const actionLeft = document.querySelector('.action-bar-left strong');
+  if (actionLeft) actionLeft.textContent = generatedTCs.length + ' test cases';
+}
+
+
+// ─── BUILD STEPS XML ───────────────────────────────────
+function buildStepsXml(steps) {
+  let xml = `<steps id="0" last="${steps.length}">\n`;
+  steps.forEach((s,i) => {
+    const a = (s.action||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const e = (s.expected||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    xml += `  <step id="${i+1}" type="ActionStep">\n    <parameterizedString isformatted="true">${a}</parameterizedString>\n    <parameterizedString isformatted="true">${e}</parameterizedString>\n    <description/>\n  </step>\n`;
+  });
+  return xml + '</steps>';
+}
+
+
+// ─── RESET BUTTON ──────────────────────────────────────
+function resetBtn() {
+  const btn = document.getElementById('runBtn'); btn.disabled = false;
+  btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 2.5l9 5.5-9 5.5V2.5z" fill="currentColor"/></svg> Generate Test Cases`;
+}
+</script>
+</body>
+</html>
