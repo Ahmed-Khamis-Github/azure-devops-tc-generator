@@ -257,7 +257,7 @@ tr:hover .step-ctrl-wrap { opacity:1; }
 .btn-push { background:linear-gradient(135deg,var(--primary),var(--primary-dk)); border:1px solid var(--primary-lt); border-radius:var(--r-sm); color:#fff; font-family:var(--sans); font-size:13px; font-weight:600; cursor:pointer; padding:9px 24px; transition:all .2s; }
 .btn-push:hover { opacity:.9; }
 .btn-push:disabled { opacity:.4; cursor:not-allowed; }
-.btn-export { background:transparent; border:none; color:var(--text-3); font-family:var(--sans); font-size:12px; cursor:pointer; padding:4px 0; text-decoration:underline; text-underline-offset:3px; transition:color .15s; }
+.btn-export { background:var(--surf-3); border:1px solid var(--border-md); border-radius:var(--r-sm); color:var(--text-2); font-family:var(--sans); font-size:12px; font-weight:500; cursor:pointer; padding:9px 18px; display:flex; align-items:center; gap:6px; transition:all .15s; }
 .btn-export:hover { border-color:var(--primary); color:var(--primary-lt); }
 
 /* HISTORY TAB */
@@ -548,9 +548,10 @@ NEGATIVE TEST CASES:
 <script>
 
 // ─── STATE ─────────────────────────────────────────────
-let screenshots  = [];
-let generatedTCs = [];   // [{title, steps}, ...]  — preview state
-let storyMeta    = {};   // {title, desc, acc, area, iter}
+let screenshots        = [];
+let generatedTCs       = [];   // [{title, steps}, ...]  — preview state
+let storyMeta          = {};   // {title, desc, acc, area, iter}
+let currentQualityScore = null; // stored after generation so pushToADO can read it safely
 let templates    = JSON.parse(localStorage.getItem('tc_templates') || '[]');
 let history      = JSON.parse(localStorage.getItem('tc_history')   || '[]');
 
@@ -639,8 +640,8 @@ function renderHistory() {
     const item = document.createElement('div'); item.className = 'history-item';
     item.innerHTML = `
       <div class="hist-left">
-        <div class="hist-title">${h.storyTitle}</div>
-        <div class="hist-meta">Story #${h.storyId} &nbsp;·&nbsp; ${h.date} &nbsp;·&nbsp; Plan ${h.planId} / Suite ${h.suiteId}</div>
+        <div class="hist-title">${escapeHtml(h.storyTitle)}</div>
+        <div class="hist-meta">Story #${escapeHtml(h.storyId)} &nbsp;·&nbsp; ${escapeHtml(h.date)} &nbsp;·&nbsp; Plan ${escapeHtml(h.planId)} / Suite ${escapeHtml(h.suiteId)}</div>
         ${h.ids ? '<div class="hist-meta">ADO IDs: ' + h.ids.map(id => '#'+id).join(', ') + '</div>' : ''}
       </div>
       <div class="hist-right">
@@ -712,7 +713,16 @@ function log(box, msg, cls='') {
 
 // ─── ADO AUTH ──────────────────────────────────────────
 function adoH(token) {
-  return { 'Authorization':'Basic ' + btoa(unescape(encodeURIComponent(':'+token))), 'Content-Type':'application/json', 'Accept':'application/json' };
+  return { 'Authorization':'Basic ' + btoa(Array.from(new TextEncoder().encode(':'+token), b => String.fromCharCode(b)).join('')), 'Content-Type':'application/json', 'Accept':'application/json' };
+}
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 
@@ -871,11 +881,12 @@ Please respond with only this JSON and nothing else:
     } catch(_) { log(logPanel, '    Quality scoring skipped (non-critical)', 'warn'); }
 
     generatedTCs = testCases;
+    currentQualityScore = qualityResult?.overall_score ?? null;
     setP(100, 'Done — review and push to ADO');
     log(logPanel, '✓ Ready for review — edit any test case before pushing', 'ok');
 
     // Render preview
-    renderPreview(resultsEl, qualityResult, ADO_TOKEN, GITHUB_TOKEN, AI_MODEL, PLAN_ID, SUITE_ID, title, STORY_ID);
+    renderPreview(resultsEl, qualityResult);
     // Auto-resize all expected result textareas
     setTimeout(() => { document.querySelectorAll('.step-edit').forEach(autoResize); }, 50);
 
@@ -889,7 +900,7 @@ Please respond with only this JSON and nothing else:
 
 
 // ─── RENDER PREVIEW (edit + quality + push) ────────────
-function renderPreview(container, quality, adoToken, githubToken, aiModel, planId, suiteId, storyTitle, storyId) {
+function renderPreview(container, quality) {
   // Quality scorecard
   if (quality) {
     const scoreClass = quality.overall_score >= 80 ? 'green' : quality.overall_score >= 50 ? 'amber' : 'red';
@@ -926,7 +937,7 @@ function renderPreview(container, quality, adoToken, githubToken, aiModel, planI
       ${quality.gaps && quality.gaps.length ? `
       <div class="quality-gaps">
         <div class="quality-gaps-title">Coverage gaps — not covered by any test case</div>
-        ${quality.gaps.map(g => `<div class="gap-item">${g}</div>`).join('')}
+        ${quality.gaps.map(g => `<div class="gap-item">${escapeHtml(g)}</div>`).join('')}
       </div>` : '<div style="margin-top:10px; font-size:12px; color:var(--success);">✓ All acceptance criteria appear to be covered</div>'}`;
     container.appendChild(qCard);
   }
@@ -970,7 +981,7 @@ function renderPreview(container, quality, adoToken, githubToken, aiModel, planI
           <button class="icon-btn" style="color:var(--danger); border-color:rgba(248,113,113,0.25);" onclick="confirmDeleteTC(${tcIdx})" title="Delete this test case">✕ Delete</button>
         </div>
       </div>
-      ${clarityNote ? `<div class="tc-clarity-note show">💡 ${clarityNote}</div>` : ''}
+      ${clarityNote ? `<div class="tc-clarity-note show">💡 ${escapeHtml(clarityNote)}</div>` : ''}
       <table class="steps-table">
         <thead><tr><th style="width:32px">#</th><th>Action</th><th>Expected Result</th><th style="width:60px"></th></tr></thead>
         <tbody id="steps-${tcIdx}">
@@ -992,7 +1003,7 @@ function renderPreview(container, quality, adoToken, githubToken, aiModel, planI
     </div>
     <div class="action-bar-right">
       <button class="btn-export" onclick="exportCSV()">Export CSV</button>
-      <button class="btn-push" id="pushBtn" onclick="pushToADO('${adoToken}','${planId}','${suiteId}','${storyId}','${storyTitle}',${quality?.overall_score??null})">Push to ADO</button>
+      <button class="btn-push" id="pushBtn" onclick="pushToADO()">Push to ADO</button>
     </div>`;
   container.appendChild(bar);
 }
@@ -1001,15 +1012,21 @@ function renderPreview(container, quality, adoToken, githubToken, aiModel, planI
 // ─── COLLECT EDITED TCs FROM DOM ───────────────────────
 function collectEditedTCs() {
   return generatedTCs.map((tc, tcIdx) => {
-    const title = document.getElementById('tc-title-' + tcIdx)?.value || tc.title;
-    const tbody = document.getElementById('steps-' + tcIdx);
-    const rows  = tbody ? Array.from(tbody.querySelectorAll('tr')) : [];
-    const steps = rows.map((row, si) => ({
-      action:   row.querySelector(`[id^="action-${tcIdx}-"]`)?.value   || '',
-      expected: row.querySelector(`[id^="expected-${tcIdx}-"]`)?.value || '',
-    })).filter(s => s.action.trim() || s.expected.trim());
+    const titleEl = document.getElementById('tc-title-' + tcIdx);
+    const title   = titleEl?.value || tc?.title || '';
+    const tbody   = document.getElementById('steps-' + tcIdx);
+    if (!tbody) return { title, steps: tc?.steps || [] };
+    const rows  = Array.from(tbody.querySelectorAll('tr'));
+    const steps = rows.map((row) => {
+      const actionEl   = row.querySelector('textarea[id^="action-"], input[id^="action-"]');
+      const expectedEl = row.querySelector('textarea[id^="expected-"], input[id^="expected-"]');
+      return {
+        action:   actionEl?.value   || '',
+        expected: expectedEl?.value || '',
+      };
+    }).filter(s => s.action.trim() || s.expected.trim());
     return { title, steps };
-  });
+  }).filter(tc => tc !== null && tc !== undefined);
 }
 
 
@@ -1084,11 +1101,13 @@ Return only this JSON with no explanation:
 
 
 // ─── PUSH TO ADO ───────────────────────────────────────
-async function pushToADO(adoToken, planId, suiteId, storyId, storyTitle, qualityScore) {
+async function pushToADO() {
   const pushBtn = document.getElementById('pushBtn');
   pushBtn.disabled = true; pushBtn.textContent = 'Pushing…';
 
-  const { area, iter, adoUrl, adoProject } = storyMeta;
+  const adoToken = document.getElementById('adoToken').value.trim();
+  const { area, iter, adoUrl, adoProject, planId, suiteId, storyId, title: storyTitle } = storyMeta;
+  const qualityScore = currentQualityScore;
   const tcs = collectEditedTCs();
   const createdIds = [];
 
@@ -1173,8 +1192,8 @@ function autoResize(el) {
 function renderStepRow(tcIdx, si, action, expected) {
   return `<tr id="step-row-${tcIdx}-${si}">
     <td class="col-num">${si+1}</td>
-    <td class="col-action"><textarea class="step-edit" id="action-${tcIdx}-${si}" rows="2" placeholder="Describe the action…" oninput="autoResize(this)">${(action||'').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea></td>
-    <td class="col-expected"><textarea class="step-edit" id="expected-${tcIdx}-${si}" rows="2" placeholder="The [result] should be…" oninput="autoResize(this)">${(expected||'').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea></td>
+    <td class="col-action"><textarea class="step-edit" id="action-${tcIdx}-${si}" rows="2" placeholder="Describe the action…" oninput="autoResize(this)">${(action||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea></td>
+    <td class="col-expected"><textarea class="step-edit" id="expected-${tcIdx}-${si}" rows="2" placeholder="The [result] should be…" oninput="autoResize(this)">${(expected||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea></td>
     <td class="col-ctrl">
       <div class="step-ctrl-wrap">
         <button class="step-ctrl-btn" onclick="moveStep(${tcIdx},${si},-1)" title="Move up">↑</button>
@@ -1334,10 +1353,7 @@ Return only this JSON with no explanation:
       generatedTCs.splice(i, 1);
     });
 
-    // Update action bar count
-    const actionLeft = document.querySelector('.action-bar-left strong');
-    if (actionLeft) actionLeft.textContent = generatedTCs.length + ' test cases';
-
+    resyncCardIds();
     clearCombineSelection();
 
   } catch(e) { alert('Combine failed: ' + e.message); }
@@ -1345,13 +1361,59 @@ Return only this JSON with no explanation:
   btn.disabled = false; btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M7 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Combine with AI`;
 }
 
+function resyncCardIds() {
+  const allCards = document.querySelectorAll('.tc-card[id^="tc-card-"]');
+  allCards.forEach((card, newIdx) => {
+    const oldIdx = parseInt(card.id.replace('tc-card-', ''));
+    if (oldIdx === newIdx) return;
+    card.id = 'tc-card-' + newIdx;
+    const badge = card.querySelector('.tc-id');
+    if (badge && !badge.textContent.startsWith('#')) badge.textContent = 'TC ' + (newIdx+1);
+    const titleEl = card.querySelector('.tc-title-edit');
+    if (titleEl) titleEl.id = 'tc-title-' + newIdx;
+    const tbody = card.querySelector('tbody[id^="steps-"]');
+    if (tbody) {
+      tbody.id = 'steps-' + newIdx;
+      tbody.querySelectorAll('tr').forEach((row, si) => {
+        row.id = 'step-row-' + newIdx + '-' + si;
+        const actionEl   = row.querySelector('textarea[id^="action-"], input[id^="action-"]');
+        const expectedEl = row.querySelector('textarea[id^="expected-"], input[id^="expected-"]');
+        if (actionEl)   actionEl.id   = 'action-'   + newIdx + '-' + si;
+        if (expectedEl) expectedEl.id = 'expected-' + newIdx + '-' + si;
+      });
+    }
+    const cb = card.querySelector('.tc-checkbox');
+    if (cb) { cb.id = 'tc-check-' + newIdx; cb.setAttribute('onchange', `onCombineCheck(${newIdx})`); }
+    const iconBtns = card.querySelectorAll('.icon-btn');
+    if (iconBtns[0]) iconBtns[0].setAttribute('onclick', `regenerateTC(${newIdx})`);
+    if (iconBtns[1]) iconBtns[1].setAttribute('onclick', `confirmDeleteTC(${newIdx})`);
+    const addStepBtn = card.querySelector('.add-step-btn');
+    if (addStepBtn) addStepBtn.setAttribute('onclick', `addStep(${newIdx})`);
+    const tbody2 = card.querySelector('tbody[id^="steps-"]');
+    if (tbody2) {
+      tbody2.querySelectorAll('tr').forEach((row, si) => {
+        const ctrlBtns = row.querySelectorAll('.step-ctrl-btn');
+        if (ctrlBtns[0]) ctrlBtns[0].setAttribute('onclick', `moveStep(${newIdx},${si},-1)`);
+        if (ctrlBtns[1]) ctrlBtns[1].setAttribute('onclick', `moveStep(${newIdx},${si},1)`);
+        if (ctrlBtns[2]) ctrlBtns[2].setAttribute('onclick', `deleteStep(${newIdx},${si})`);
+      });
+    }
+  });
+  const actionLeft = document.querySelector('.action-bar-left strong');
+  if (actionLeft) actionLeft.textContent = generatedTCs.length + ' test cases';
+}
+
 function collectStepsForTC(tcIdx) {
   const tbody = document.getElementById('steps-' + tcIdx);
   if (!tbody) return generatedTCs[tcIdx]?.steps || [];
-  return Array.from(tbody.querySelectorAll('tr')).map((row, si) => ({
-    action:   row.querySelector(`[id^="action-${tcIdx}-"]`)?.value   || '',
-    expected: row.querySelector(`[id^="expected-${tcIdx}-"]`)?.value || '',
-  })).filter(s => s.action.trim() || s.expected.trim());
+  return Array.from(tbody.querySelectorAll('tr')).map((row) => {
+    const actionEl   = row.querySelector('textarea[id^="action-"], input[id^="action-"]');
+    const expectedEl = row.querySelector('textarea[id^="expected-"], input[id^="expected-"]');
+    return {
+      action:   actionEl?.value   || '',
+      expected: expectedEl?.value || '',
+    };
+  }).filter(s => s.action.trim() || s.expected.trim());
 }
 
 
@@ -1406,10 +1468,7 @@ function deleteTC(tcIdx) {
   combineSelection.forEach(i => { if (i < tcIdx) newSel.add(i); else if (i > tcIdx) newSel.add(i - 1); });
   combineSelection.clear(); newSel.forEach(i => combineSelection.add(i));
   updateCombineBar();
-
-  // Update action bar count
-  const actionLeft = document.querySelector('.action-bar-left strong');
-  if (actionLeft) actionLeft.textContent = generatedTCs.length + ' test cases';
+  resyncCardIds();
 }
 
 
